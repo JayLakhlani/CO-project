@@ -3,7 +3,7 @@ from registers import REGISTERS
 from instructions import *
 from helper_functions import decimal_to_binary, check_imm
 
-def parse_file(filename):
+def read_file(filename):
 
     instructions = []
     labels = {}
@@ -168,3 +168,44 @@ def encode(instruction, pc, labels):
         result = imm_bin + rd + opcode
 
         return str(result)
+    
+def main():
+
+    if len(sys.argv) < 2:
+
+        print("Please provide an input assembly (.asm) file")
+        sys.exit(1)
+
+    filename = sys.argv[1]
+
+    filename = str(filename)
+
+    instructions, labels = read_file(filename)
+
+    if len(instructions) == 0:
+        print("The file is empty!")
+        sys.exit(1)
+
+    last_inst = instructions[-1]
+
+    if last_inst != "beq zero,zero,0":
+
+        print("Missing Virtual Halt instruction")
+        sys.exit(1)
+
+    for pc, inst in enumerate(instructions):
+
+        try:
+            inst = str(inst)
+            binary = encode(inst, pc, labels)
+            binary = str(binary)
+            print(binary)
+
+        except Exception as e:
+
+            print("Error at line", pc + 1, ":", e)
+            sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
