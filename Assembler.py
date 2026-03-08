@@ -70,3 +70,16 @@ def encode(instruction, pc, labels):
     op = parts[0]
 
     op = str(op)
+
+    if op in R_TYPE:
+
+        rd = REGISTERS[parts[1]]
+        rs1 = REGISTERS[parts[2]]
+        rs2 = REGISTERS[parts[3]]
+
+        opcode, funct3, funct7 = R_TYPE[op]
+
+        # storing result in a variable first (not necessary but beginner style)
+        result = funct7 + rs2 + rs1 + funct3 + rd + opcode
+
+        return str(result)
