@@ -134,3 +134,24 @@ def encode(instruction, pc, labels):
         result = imm[0] + imm[2:8] + rs2 + rs1 + funct3 + imm[8:12] + imm[1] + opcode
 
         return str(result)
+    
+    if op in J_TYPE:
+
+        rd = REGISTERS[parts[1]]
+
+        label = parts[2]
+
+        if label not in labels.keys():
+            raise ValueError("label is undefined")
+
+        offset = (labels[label] - pc - 1) * 4
+
+        imm = decimal_to_binary(offset, 21)
+
+        opcode = J_TYPE[op]
+
+        result = imm[0] + imm[10:20] + imm[9] + imm[1:9] + rd + opcode
+
+        return str(result)
+
+    raise ValueError("Instruction given is invalid")
