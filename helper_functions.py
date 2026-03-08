@@ -15,3 +15,14 @@ def decimal_to_binary(value, bits):
         binary = "0" + binary
 
     return binary
+
+
+def check_imm(val, bits):
+
+    low = -(2 ** (bits - 1))
+    high = (2 ** (bits - 1)) - 1
+
+    if val < low or val > high:
+        raise ValueError("Immediate out of range")
+
+    return val
