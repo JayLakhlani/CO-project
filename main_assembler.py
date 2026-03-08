@@ -1,6 +1,6 @@
-from registers import REGISTERS
-from instructions import *
-from utils import decimal_to_binary, check_imm
+from main_register import REGISTERS
+from main_instruction import *
+from helper_functions import decimal_to_binary, check_imm
 
 def read_file(filename):
 
