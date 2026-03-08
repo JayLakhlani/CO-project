@@ -76,35 +76,35 @@ def encode(instruction, pc, labels):
         rd = REGISTERS[parts[1]]
         rs1 = REGISTERS[parts[2]]
         rs2 = REGISTERS[parts[3]]
-
         opcode, funct3, funct7 = R_TYPE[op]
-
-        # storing result in a variable first (not necessary but beginner style)
         result = funct7 + rs2 + rs1 + funct3 + rd + opcode
 
         return str(result)
     
     if op in I_TYPE:
-
         rd = REGISTERS[parts[1]]
-
-        # lw instruction has slightly different syntax
         if op == "lw":
-
             imm = int(parts[2])
             rs1 = REGISTERS[parts[3]]
-
         else:
-
             rs1 = REGISTERS[parts[2]]
             imm = int(parts[3])
-
         imm = check_imm(imm, 12)
-
         opcode, funct3 = I_TYPE[op]
+        imm_bin = decimal_to_binary(imm, 12)
+        result = imm_bin + rs1 + funct3 + rd + opcode
+        return str(result)
+    
+    if op in S_TYPE:
+        rs2 = REGISTERS[parts[1]]
+        imm = int(parts[2])
+        rs1 = REGISTERS[parts[3]]
+        imm = check_imm(imm, 12)
+        opcode, funct3 = S_TYPE[op]
 
         imm_bin = decimal_to_binary(imm, 12)
 
-        result = imm_bin + rs1 + funct3 + rd + opcode
-
+        part1 = imm_bin[:7]
+        part2 = imm_bin[7:]
+        result = part1 + rs2 + rs1 + funct3 + part2 + opcode
         return str(result)
