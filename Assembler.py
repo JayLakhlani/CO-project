@@ -2,37 +2,7 @@ import sys
 from registers import REGISTERS
 from instructions import *
 from helper_functions import decimal_to_binary, check_imm
-
-OPERAND_COUNT={
-"add":3,"sub":3,"sll":3,"slt":3,"sltu":3,"xor":3,"srl":3,"or":3,"and":3,
-"addi":3,"lw":2,"sltiu":3,"jalr":3,
-"sw":2,"beq":3,"bne":3,"blt":3,"bge":3,"bltu":3,"bgeu":3,"lui":2,"auipc":2,"jal":2}
-
-def validate_register(reg):
-    if reg not in REGISTERS:
-        raise ValueError("Invalid register: " + reg)
-
-def validate_immediate(val):
-    try:
-        int(val)
-    except:
-        raise ValueError("Immediate must be an integer")
-
-def validate_instruction(parts):
-
-    if len(parts)==0:
-        raise ValueError("Empty Instruction")
-
-    op = parts[0]
-
-    if op not in R_TYPE and op not in I_TYPE and op not in S_TYPE and op not in B_TYPE and op not in U_TYPE and op not in J_TYPE:
-        raise ValueError("Invalid instruction")
-    if op in OPERAND_COUNT:
-        expected=OPERAND_COUNT[op]
-        given=len(parts)-1
-        if given!=expected:
-            raise ValueError("Wrong number of operands")
-        
+from error_handler import validate_register, validate_immediate, validate_instruction
 
 def read_file(filename):
 
@@ -63,7 +33,7 @@ def read_file(filename):
 
             labels[label] = pc
 
-            rest = str(rest)
+          
 
             if rest != "":
                 instructions.append(rest)
@@ -83,7 +53,7 @@ def read_file(filename):
 
 def encode(instruction, pc, labels):
 
-    instruction = str(instruction)
+ 
 
     temp = instruction
 
@@ -97,15 +67,15 @@ def encode(instruction, pc, labels):
         temp = temp.replace(")", " ")
 
     parts = temp.split()
-    validate_instruction(parts)
+    validate_instruction(parts, R_TYPE, I_TYPE, S_TYPE, B_TYPE, U_TYPE, J_TYPE)
     op = parts[0]
 
-    op = str(op)
+   
 
     if op in R_TYPE:
-        validate_register(parts[1])
-        validate_register(parts[2])
-        validate_register(parts[3])
+        validate_register(parts[1],REGISTERS)
+        validate_register(parts[2],REGISTERS)
+        validate_register(parts[3],REGISTERS)
 
         rd = REGISTERS[parts[1]]
         rs1 = REGISTERS[parts[2]]
@@ -113,19 +83,19 @@ def encode(instruction, pc, labels):
         opcode, funct3, funct7 = R_TYPE[op]
         result = funct7 + rs2 + rs1 + funct3 + rd + opcode
 
-        return str(result)
+        return result
     
     if op in I_TYPE:
-        validate_register(parts[1])
+        validate_register(parts[1],REGISTERS)
         rd = REGISTERS[parts[1]]
         if op == "lw":
             validate_immediate(parts[2])
-            validate_register(parts[3])
+            validate_register(parts[3],REGISTERS)
             
             imm = int(parts[2])
             rs1 = REGISTERS[parts[3]]
         else:
-            validate_register(parts[2])
+            validate_register(parts[2],REGISTERS)
             validate_immediate(parts[3])
             rs1 = REGISTERS[parts[2]]
             imm = int(parts[3])
@@ -133,11 +103,11 @@ def encode(instruction, pc, labels):
         opcode, funct3 = I_TYPE[op]
         imm_bin = decimal_to_binary(imm, 12)
         result = imm_bin + rs1 + funct3 + rd + opcode
-        return str(result)
+        return result
     
     if op in S_TYPE:
-        validate_register(parts[1])
-        validate_register(parts[3])
+        validate_register(parts[1],REGISTERS)
+        validate_register(parts[3],REGISTERS)
         validate_immediate(parts[2])
         
         rs2 = REGISTERS[parts[1]]
@@ -151,11 +121,11 @@ def encode(instruction, pc, labels):
         part1 = imm_bin[:7]
         part2 = imm_bin[7:]
         result = part1 + rs2 + rs1 + funct3 + part2 + opcode
-        return str(result)
+        return result
     
     if op in B_TYPE:
-        validate_register(parts[1])
-        validate_register(parts[2])
+        validate_register(parts[1],REGISTERS)
+        validate_register(parts[2],REGISTERS)
         
 
         rs1 = REGISTERS[parts[1]]
@@ -180,10 +150,10 @@ def encode(instruction, pc, labels):
 
         result = imm[0] + imm[2:8] + rs2 + rs1 + funct3 + imm[8:12] + imm[1] + opcode
 
-        return str(result)
+        return result
     
     if op in J_TYPE:
-        validate_register(parts[1])
+        validate_register(parts[1],REGISTERS)
 
         rd = REGISTERS[parts[1]]
 
@@ -200,10 +170,10 @@ def encode(instruction, pc, labels):
 
         result = imm[0] + imm[10:20] + imm[9] + imm[1:9] + rd + opcode
 
-        return str(result)
+        return result
 
     if op in U_TYPE:
-        validate_register(parts[1])
+        validate_register(parts[1],REGISTERS)
         validate_immediate(parts[2])
 
         rd = REGISTERS[parts[1]]
@@ -215,7 +185,7 @@ def encode(instruction, pc, labels):
 
         result = imm_bin + rd + opcode
 
-        return str(result)
+        return result
     
     raise ValueError("Instruction given is invalid")
 
@@ -246,9 +216,8 @@ def main():
     for pc, inst in enumerate(instructions):
 
         try:
-            inst = str(inst)
+            
             binary = encode(inst, pc, labels)
-            binary = str(binary)
             print(binary)
 
         except Exception as e:
