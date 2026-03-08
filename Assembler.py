@@ -154,8 +154,6 @@ def encode(instruction, pc, labels):
 
         return str(result)
 
-    raise ValueError("Instruction given is invalid")
-
     if op in U_TYPE:
 
         rd = REGISTERS[parts[1]]
@@ -169,6 +167,8 @@ def encode(instruction, pc, labels):
 
         return str(result)
     
+    raise ValueError("Instruction given is invalid")
+
 def main():
 
     if len(sys.argv) < 2:
