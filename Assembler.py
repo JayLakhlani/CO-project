@@ -83,3 +83,28 @@ def encode(instruction, pc, labels):
         result = funct7 + rs2 + rs1 + funct3 + rd + opcode
 
         return str(result)
+    
+    if op in I_TYPE:
+
+        rd = REGISTERS[parts[1]]
+
+        # lw instruction has slightly different syntax
+        if op == "lw":
+
+            imm = int(parts[2])
+            rs1 = REGISTERS[parts[3]]
+
+        else:
+
+            rs1 = REGISTERS[parts[2]]
+            imm = int(parts[3])
+
+        imm = check_imm(imm, 12)
+
+        opcode, funct3 = I_TYPE[op]
+
+        imm_bin = decimal_to_binary(imm, 12)
+
+        result = imm_bin + rs1 + funct3 + rd + opcode
+
+        return str(result)
