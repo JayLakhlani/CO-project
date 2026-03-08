@@ -108,3 +108,29 @@ def encode(instruction, pc, labels):
         part2 = imm_bin[7:]
         result = part1 + rs2 + rs1 + funct3 + part2 + opcode
         return str(result)
+    
+    if op in B_TYPE:
+
+        rs1 = REGISTERS[parts[1]]
+        rs2 = REGISTERS[parts[2]]
+        target = parts[3]
+
+        if target.isdigit():
+            offset = int(target)
+
+        else:
+            if target not in labels.keys():
+                raise ValueError("label is undefined")
+
+            target_pc = labels[target]
+            offset = (target_pc - (pc + 1)) * 4
+
+        offset = check_imm(offset, 13)
+
+        opcode, funct3 = B_TYPE[op]
+
+        imm = decimal_to_binary(offset, 13)
+
+        result = imm[0] + imm[2:8] + rs2 + rs1 + funct3 + imm[8:12] + imm[1] + opcode
+
+        return str(result)
