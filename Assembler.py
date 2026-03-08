@@ -155,3 +155,16 @@ def encode(instruction, pc, labels):
         return str(result)
 
     raise ValueError("Instruction given is invalid")
+
+    if op in U_TYPE:
+
+        rd = REGISTERS[parts[1]]
+        imm = int(parts[2])
+
+        opcode = U_TYPE[op]
+
+        imm_bin = decimal_to_binary(imm, 20)
+
+        result = imm_bin + rd + opcode
+
+        return str(result)
