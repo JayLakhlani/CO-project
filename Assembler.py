@@ -49,3 +49,24 @@ def parse_file(filename):
             pc = pc + 1
 
     return instructions, labels
+
+def encode(instruction, pc, labels):
+
+    instruction = str(instruction)
+
+    temp = instruction
+
+    if "," in temp:
+        temp = temp.replace(",", " ")
+
+    if "(" in temp:
+        temp = temp.replace("(", " ")
+
+    if ")" in temp:
+        temp = temp.replace(")", " ")
+
+    parts = temp.split()
+
+    op = parts[0]
+
+    op = str(op)
