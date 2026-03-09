@@ -270,8 +270,10 @@ def encode(instruction, pc, labels):
 
         opcode = U_TYPE[op]
         
+        # Ensure the immediate fits in 20 bits
         imm = check_imm(imm,20)
 
+        # Convert immediate value to a 20-bit binary string
         imm_bin = decimal_to_binary(imm, 20)
 
         result = imm_bin + rd + opcode
