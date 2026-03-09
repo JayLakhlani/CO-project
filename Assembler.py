@@ -69,12 +69,16 @@ def encode(instruction, pc, labels):
         temp = temp.replace(")", " ")
 
     parts = temp.split()
+
+    # verify instruction format
     validate_instruction(parts, R_TYPE, I_TYPE, S_TYPE, B_TYPE, U_TYPE, J_TYPE)
     op = parts[0]
 
     
-    
+    # ---------- R-TYPE ----------
     if op in R_TYPE:
+
+        # validate registers
         validate_register(parts[1],REGISTERS)
         validate_register_format(parts[1])
         validate_register_range(parts[1])
@@ -92,17 +96,20 @@ def encode(instruction, pc, labels):
         rs1 = REGISTERS[parts[2]]
         rs2 = REGISTERS[parts[3]]
         opcode, funct3, funct7 = R_TYPE[op]
+
+        # assemble instruction fields
         result = funct7 + rs2 + rs1 + funct3 + rd + opcode
 
         return result
     
+    # ---------- I-TYPE ----------
     if op in I_TYPE:
         validate_register(parts[1],REGISTERS)
         validate_register_format(parts[1])
         validate_register_range(parts[1])
         
         rd = REGISTERS[parts[1]]
-        if op == "lw":
+        if op == "lw":                            # memory format: imm(rs1)
             validate_memory_operand(parts)
             
             validate_immediate(parts[2])
@@ -113,7 +120,7 @@ def encode(instruction, pc, labels):
             
             imm = int(parts[2])
             rs1 = REGISTERS[parts[3]]
-        else:
+        else:                                      # standard I-type
             validate_register_format(parts[2])
             validate_register_range(parts[2])
             validate_register(parts[2],REGISTERS)
@@ -127,6 +134,7 @@ def encode(instruction, pc, labels):
         result = imm_bin + rs1 + funct3 + rd + opcode
         return result
     
+    # ---------- S-TYPE ----------
     if op in S_TYPE:
         validate_memory_operand(parts)
 
@@ -147,12 +155,14 @@ def encode(instruction, pc, labels):
         opcode, funct3 = S_TYPE[op]
 
         imm_bin = decimal_to_binary(imm, 12)
-
+        
+        # immediate split across two fields
         part1 = imm_bin[:7]
         part2 = imm_bin[7:]
         result = part1 + rs2 + rs1 + funct3 + part2 + opcode
         return result
     
+    # ---------- B-TYPE ----------
     if op in B_TYPE:
         validate_register_format(parts[1])
         validate_register_range(parts[1])
