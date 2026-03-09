@@ -2,7 +2,7 @@ import sys
 from registers import REGISTERS
 from instructions import *
 from helper_functions import decimal_to_binary, check_imm
-from error_handler import (validate_register,validate_immediate,validate_instruction,validate_register_format,validate_register_range,validate_label_name,validate_duplicate_label,validate_label_defined,validate_memory_operand)
+from error_handler import *
 
 def read_file(filename):
 
