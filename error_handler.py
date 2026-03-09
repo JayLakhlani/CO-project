@@ -21,6 +21,8 @@ def validate_register_format(reg):
 
 def validate_register_range(reg):
     try:
+        if not reg.startswith("x"):
+            raise ValueError
         num = int(reg[1:])
         if num < 0 or num > 31:
             raise ValueError("Register out of range: " + reg)
@@ -30,7 +32,7 @@ def validate_register_range(reg):
 def validate_immediate_range(val,bits):
     num=int(val)
     min_val= -(2**(bits-1))
-    max_val=(2**(bits-1))
+    max_val=(2**(bits-1))-1
 
     if num < min_val or num > max_val:
         raise ValueError("Immediate out of range")
