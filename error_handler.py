@@ -54,9 +54,6 @@ def validate_memory_operand(parts):
         raise ValueError("Invalid memory operand format")
         
 
-    
-
-
 def validate_instruction(parts, R_TYPE, I_TYPE, S_TYPE, B_TYPE, U_TYPE, J_TYPE):
 
     if len(parts)==0:
