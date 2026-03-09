@@ -1,7 +1,7 @@
 import sys
 from registers import REGISTERS
 from instructions import *
-from helper_functions import decimal_to_binary, check_imm
+from helper_functions import *
 from error_handler import *
 
 def read_file():
