@@ -15,6 +15,45 @@ def validate_immediate(val):
     except:
         raise ValueError("Immediate must be an integer")
 
+def validate_register_format(reg):
+    if not reg.startswith("x"):
+        raise ValueError("Invalid register format: " + reg)
+
+def validate_register_range(reg):
+    try:
+        num = int(reg[1:])
+        if num < 0 or num > 31:
+            raise ValueError("Register out of range: " + reg)
+    except:
+        raise ValueError("Invalid register: " + reg)
+
+def validate_immediate_range(val,bits):
+    num=int(val)
+    min_val= -(2**(bits-1))
+    max_val=(2**(bits-1))
+
+    if num < min_val or num > max_val:
+        raise ValueError("Immediate out of range")
+
+def validate_label_name(label):
+    if label.isidentifier()==False:
+        raise ValueError("Invalid label name: " + label)
+
+def validate_duplicate_label(label,labels):
+    if label in labels:
+        raise  ValueError("Duplicate label found: " + label)
+
+def validate_label_defined(label,labels):
+    if label not in labels:
+        raise ValueError("label is undefined")
+
+def validate_memory_operand(parts):
+    if len(parts) != 4:
+        raise ValueError("Invalid memory operand format")
+        
+
+    
+
 
 def validate_instruction(parts, R_TYPE, I_TYPE, S_TYPE, B_TYPE, U_TYPE, J_TYPE):
 
