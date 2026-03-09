@@ -35,3 +35,4 @@ beq t1,zero,-12
 sw t0,8(s0)
 sw a3,12(s0)
 beq zero,zero,0
+
