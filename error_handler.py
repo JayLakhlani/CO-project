@@ -1,7 +1,7 @@
 OPERAND_COUNT={
 "add":3,"sub":3,"sll":3,"slt":3,"sltu":3,"xor":3,"srl":3,"or":3,"and":3,
-"addi":3,"lw":2,"sltiu":3,"jalr":3,
-"sw":2,"beq":3,"bne":3,"blt":3,"bge":3,"bltu":3,"bgeu":3,"lui":2,"auipc":2,"jal":2
+"addi":3,"lw":3,"sltiu":3,"jalr":3,
+"sw":3,"beq":3,"bne":3,"blt":3,"bge":3,"bltu":3,"bgeu":3,"lui":2,"auipc":2,"jal":2
 }
 
 def validate_register(reg, REGISTERS):
