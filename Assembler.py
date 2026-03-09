@@ -2,7 +2,7 @@ import sys
 from registers import REGISTERS
 from instructions import *
 from helper_functions import decimal_to_binary, check_imm
-from error_handler import validate_register, validate_immediate, validate_instruction
+from error_handler import (validate_register,validate_immediate,validate_instruction,validate_register_format,validate_register_range,validate_label_name,validate_duplicate_label,validate_label_defined,validate_memory_operand)
 
 def read_file(filename):
 
@@ -28,12 +28,10 @@ def read_file(filename):
             label = parts[0].strip()
             rest = parts[1].strip()
 
-            if label in labels:
-                raise ValueError("Duplicate label found: " + label)
+            validate_label_name(label)
+            validate_duplicate_label(label, labels)
 
             labels[label] = pc
-
-          
 
             if rest != "":
                 instructions.append(rest)
@@ -74,8 +72,17 @@ def encode(instruction, pc, labels):
 
     if op in R_TYPE:
         validate_register(parts[1],REGISTERS)
+        validate_register_format(parts[1])
+        validate_register_range(parts[1])
+        
         validate_register(parts[2],REGISTERS)
+        validate_register_format(parts[2])
+        validate_register_range(parts[2])
+        
         validate_register(parts[3],REGISTERS)
+        validate_register_format(parts[3])
+        validate_register_range(parts[3])
+        
 
         rd = REGISTERS[parts[1]]
         rs1 = REGISTERS[parts[2]]
@@ -87,16 +94,27 @@ def encode(instruction, pc, labels):
     
     if op in I_TYPE:
         validate_register(parts[1],REGISTERS)
+        validate_register_format(parts[1])
+        validate_register_range(parts[1])
+        
         rd = REGISTERS[parts[1]]
         if op == "lw":
+            validate_memory_operand(parts)
+            
             validate_immediate(parts[2])
+
+            validate_register_format(parts[3])
+            validate_register_range(parts[3])
             validate_register(parts[3],REGISTERS)
             
             imm = int(parts[2])
             rs1 = REGISTERS[parts[3]]
         else:
+            validate_register_format(parts[2])
+            validate_register_range(parts[2])
             validate_register(parts[2],REGISTERS)
             validate_immediate(parts[3])
+            
             rs1 = REGISTERS[parts[2]]
             imm = int(parts[3])
         imm = check_imm(imm, 12)
@@ -106,8 +124,16 @@ def encode(instruction, pc, labels):
         return result
     
     if op in S_TYPE:
+        validate_memory_operand(parts)
+
+        validate_register_format(parts[1])
+        validate_register_range(parts[1])
         validate_register(parts[1],REGISTERS)
+
+        validate_register_format(parts[3])
+        validate_register_range(parts[3])
         validate_register(parts[3],REGISTERS)
+        
         validate_immediate(parts[2])
         
         rs2 = REGISTERS[parts[1]]
@@ -124,7 +150,12 @@ def encode(instruction, pc, labels):
         return result
     
     if op in B_TYPE:
+        validate_register_format(parts[1])
+        validate_register_range(parts[1])
         validate_register(parts[1],REGISTERS)
+
+        validate_register_format(parts[2])
+        validate_register_range(parts[2])
         validate_register(parts[2],REGISTERS)
         
 
@@ -137,8 +168,8 @@ def encode(instruction, pc, labels):
             offset = int(target)
 
         else:
-            if target not in labels.keys():
-                raise ValueError("label is undefined")
+            validate_label_defined(target, labels)
+
 
             target_pc = labels[target]
             offset = (target_pc - (pc + 1)) * 4
@@ -154,15 +185,17 @@ def encode(instruction, pc, labels):
         return result
     
     if op in J_TYPE:
+        validate_register_format(parts[1])
+        validate_register_range(parts[1])
         validate_register(parts[1],REGISTERS)
 
         rd = REGISTERS[parts[1]]
 
         label = parts[2]
+        
+        validate_label_defined(label, labels)
 
-        if label not in labels.keys():
-            raise ValueError("label is undefined")
-
+        
         offset = (labels[label] - pc - 1) * 4
         offset = check_imm(offset, 21)
 
@@ -175,7 +208,10 @@ def encode(instruction, pc, labels):
         return result
 
     if op in U_TYPE:
+        validate_register_format(parts[1])
+        validate_register_range(parts[1])
         validate_register(parts[1],REGISTERS)
+        
         validate_immediate(parts[2])
 
         rd = REGISTERS[parts[1]]
