@@ -105,9 +105,9 @@ def encode(instruction, pc, labels):
     
 
     # ---------- I TYPE INSTRUCTIONS ----------
-    # example : addi rd rs1 imm
+# handles instructions like addi rd rs1 imm
     if op in I_TYPE:
-
+    # validate destination register
         validate_register(parts[1],REGISTERS)
         validate_register_format(parts[1])
         validate_register_range(parts[1])
@@ -144,7 +144,7 @@ def encode(instruction, pc, labels):
         opcode, funct3 = I_TYPE[op]
 
         imm_bin = decimal_to_binary(imm, 12)
-
+    # final instruction format: imm | rs1 | funct3 | rd | opcode
         result = imm_bin + rs1 + funct3 + rd + opcode
 
         return result
@@ -153,17 +153,17 @@ def encode(instruction, pc, labels):
     # ---------- S TYPE INSTRUCTIONS ----------
     # example : sw rs2 imm(rs1)
     if op in S_TYPE:
-
+        #check if the memory operand format is correct
         validate_memory_operand(parts)
-
+    # validate the register whose value we are storing (rs2)
         validate_register_format(parts[1])
         validate_register_range(parts[1])
         validate_register(parts[1],REGISTERS)
-
+    # validate the base register used for the memory address (rs1)
         validate_register_format(parts[3])
         validate_register_range(parts[3])
         validate_register(parts[3],REGISTERS)
-        
+        # check that the immediate offset is a valid number
         validate_immediate(parts[2])
         
         rs2 = REGISTERS[parts[1]]
@@ -173,14 +173,15 @@ def encode(instruction, pc, labels):
         imm = check_imm(imm, 12)
 
         opcode, funct3 = S_TYPE[op]
-
+    # convert immediate to 12-bit binary
         imm_bin = decimal_to_binary(imm, 12)
         
         # S type splits the immediate into two parts
+        # first 7 bits go to the start, last 5 bits go near the end
         part1 = imm_bin[:7]
         part2 = imm_bin[7:]
 
-        result = part1 + rs2 + rs1 + funct3 + part2 + opcode
+        result = part1 + rs2 + rs1 + funct3 + part2 + opcode #final 32 bit instruction
 
         return result
     
