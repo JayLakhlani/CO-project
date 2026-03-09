@@ -1,38 +1,24 @@
-addi s0,zero,1024
-add s0,s0,s0
-add s0,s0,s0
-add s0,s0,s0
-add s0,s0,s0
-add s0,s0,s0
-add s0,s0,s0
-addi a0,zero,7
-addi a1,zero,5
-addi a2,zero,0
-beq a1,zero,32
-slt t1,a0,a1
-beq t1,zero,16
-add t2,zero,a0
-add a0,zero,a1
-add a1,zero,t2
-sub a0,a0,a1
-beq zero,zero,-28
-add a2,zero,a0
-sw a2,0(s0)
-addi a3,zero,7
-addi a4,zero,5
+addi a0,zero,4
 addi t0,zero,0
-addi t1,zero,0
-add t0,t0,a3
+addi t1,zero,1
+addi sp,sp,-4
+loop: add t0,t0,t1
 addi t1,t1,1
-bne t1,a4,-8
-sw t0,4(s0)
-addi t0,zero,0
-addi a3,zero,7
-sub a3,a3,a4
-addi t0,t0,1
-slt t1,a3,a4
-beq t1,zero,-12
-sw t0,8(s0)
-sw a3,12(s0)
+slt t2,t1,a0
+bne t2,zero,loop
+jal ra,double
+addi sp,sp,-4
+sw t0,0(sp)
+beq zero,zero,end
+double: add t0,t0,t0
+jalr zero,ra,0
+data_check: addi sp,sp,-4
+sw zero,0(sp)
+lw t2,0(sp)
+add t3,t2,zero
+bne t3,zero,error
+end: addi sp,sp,-4
+sw t0,0(sp)
 beq zero,zero,0
-
+error: addi t4,zero,1
+beq zero,zero,end
