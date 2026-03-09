@@ -80,8 +80,7 @@ def encode(instruction, pc, labels):
     # ---------- R-TYPE ----------
     if op in R_TYPE:
 
-        # validate registers
-        validate_register(parts[1],REGISTERS)
+        # Check register inputs  
         validate_register_format(parts[1])
         validate_register_range(parts[1])
         
@@ -94,12 +93,12 @@ def encode(instruction, pc, labels):
         validate_register_range(parts[3])
         
 
-        rd = REGISTERS[parts[1]]
-        rs1 = REGISTERS[parts[2]]
-        rs2 = REGISTERS[parts[3]]
+        rd = REGISTERS[parts[1]]        # destination register
+        rs1 = REGISTERS[parts[2]]       # source register 1
+        rs2 = REGISTERS[parts[3]]       # source register 2
         opcode, funct3, funct7 = R_TYPE[op]
 
-        # assemble instruction fields
+        # Combine all binary fields to form the final instruction
         result = funct7 + rs2 + rs1 + funct3 + rd + opcode
 
         return result
@@ -111,7 +110,9 @@ def encode(instruction, pc, labels):
         validate_register_range(parts[1])
         
         rd = REGISTERS[parts[1]]
-        if op == "lw":                            # memory format: imm(rs1)
+
+        # Special case: load instruction uses memory format
+        if op == "lw":                           
             validate_memory_operand(parts)
             
             validate_immediate(parts[2])
@@ -120,9 +121,10 @@ def encode(instruction, pc, labels):
             validate_register_range(parts[3])
             validate_register(parts[3],REGISTERS)
             
-            imm = int(parts[2])
-            rs1 = REGISTERS[parts[3]]
-        else:                                      # standard I-type
+            imm = int(parts[2])                    # memory offset 
+            rs1 = REGISTERS[parts[3]]              # base register
+        else:         
+             # standard I-type
             validate_register_format(parts[2])
             validate_register_range(parts[2])
             validate_register(parts[2],REGISTERS)
@@ -130,6 +132,8 @@ def encode(instruction, pc, labels):
             
             rs1 = REGISTERS[parts[2]]
             imm = int(parts[3])
+
+        # Ensure the immediate fits allowed bit size
         imm = check_imm(imm, 12)
         opcode, funct3 = I_TYPE[op]
         imm_bin = decimal_to_binary(imm, 12)
