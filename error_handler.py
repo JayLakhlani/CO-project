@@ -29,14 +29,6 @@ def validate_register_range(reg):
     except:
         raise ValueError("Invalid register: " + reg)
 
-def validate_immediate_range(val,bits):
-    num=int(val)
-    min_val= -(2**(bits-1))
-    max_val=(2**(bits-1))-1
-
-    if num < min_val or num > max_val:
-        raise ValueError("Immediate out of range")
-
 def validate_label_name(label):
     if label.isidentifier()==False:
         raise ValueError("Invalid label name: " + label)
