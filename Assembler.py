@@ -74,7 +74,7 @@ def encode(instruction, pc, labels):
     op = parts[0]  
 
     
-    # ---------- R TYPE INSTRUCTIONS ----------
+    # R Type
     # format example : add rd rs1 rs2
     if op in R_TYPE:
 
@@ -102,7 +102,7 @@ def encode(instruction, pc, labels):
         return result
     
 
-    # ---------- I TYPE INSTRUCTIONS ----------
+    # I type
 # handles instructions like addi rd rs1 imm
     if op in I_TYPE:
     # validate destination register
@@ -148,7 +148,7 @@ def encode(instruction, pc, labels):
         return result
     
 
-    # ---------- S TYPE INSTRUCTIONS ----------
+    # S type
     # example : sw rs2 imm(rs1)
     if op in S_TYPE:
         #check if the memory operand format is correct
@@ -255,7 +255,7 @@ def encode(instruction, pc, labels):
         return result
     
 
-   # ---------- U TYPE INSTRUCTIONS ----------
+   # U type
    # example : lui rd imm
     if op in U_TYPE:
 
