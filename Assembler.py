@@ -133,6 +133,7 @@ def encode(instruction, pc, labels):
         target = parts[3]
 
         if target.lstrip('-').isdigit():
+            validate_immediate(target)
             offset = int(target)
 
         else:
@@ -163,6 +164,7 @@ def encode(instruction, pc, labels):
             raise ValueError("label is undefined")
 
         offset = (labels[label] - pc - 1) * 4
+        offset = check_imm(offset, 21)
 
         imm = decimal_to_binary(offset, 21)
 
@@ -180,7 +182,8 @@ def encode(instruction, pc, labels):
         imm = int(parts[2])
 
         opcode = U_TYPE[op]
-
+        
+        imm = check_imm(imm,20)
         imm_bin = decimal_to_binary(imm, 20)
 
         result = imm_bin + rd + opcode
