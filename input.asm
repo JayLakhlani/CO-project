@@ -1,6 +1,4 @@
-add t0 t1 t2
-addi t1 t1 5
-lw t0 0(sp)
-sw t0 4(sp)
-beq t0 t1 8
-jal ra 16
+addi x1,x0,5
+addi x2,x0,10
+add x3,x1,x2
+beq zero,zero,0

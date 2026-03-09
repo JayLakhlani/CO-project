@@ -229,12 +229,8 @@ def encode(instruction, pc, labels):
 
 def main():
 
-    if len(sys.argv) < 2:
-
-        print("Please provide an input assembly (.asm) file")
-        sys.exit(1)
-
     instructions, labels = read_file()
+
     if len(instructions) == 0:
         print("The file is empty!")
         sys.exit(1)
@@ -249,12 +245,10 @@ def main():
     for pc, inst in enumerate(instructions):
 
         try:
-            
             binary = encode(inst, pc, labels)
             print(binary)
 
         except Exception as e:
-
             print("Error at line", pc + 1, ":", e)
             sys.exit(1)
 

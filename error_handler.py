@@ -16,8 +16,7 @@ def validate_immediate(val):
         raise ValueError("Immediate must be an integer")
 
 def validate_register_format(reg):
-    if not reg.startswith("x"):
-        raise ValueError("Invalid register format: " + reg)
+    return
 
 def validate_register_range(reg):
     try:
