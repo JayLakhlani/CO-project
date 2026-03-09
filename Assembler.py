@@ -4,10 +4,13 @@ from instructions import *
 from helper_functions import *
 from error_handler import *
 
+
+# Reads assembly program from standard input
+# separates instructions and labels.
 def read_file():
 
-    instructions = []
-    labels = {}
+    instructions = [] # list of parsed instructions
+    labels = {}       #label-instruction address mapping
 
     lines = sys.stdin.readlines()
 
@@ -17,27 +20,29 @@ def read_file():
 
         i = i.strip()
 
-        if len(i) == 0:
+        if len(i) == 0:  #skip empty lines
             continue
 
-        if ":" in i:
+        if ":" in i:     #label definition found
 
             parts = i.split(":", 1)
 
             label = parts[0].strip()
             rest = parts[1].strip()
-
+            
+            # validate label name and duplication
             validate_label_name(label)
             validate_duplicate_label(label, labels)
 
             labels[label] = pc
 
+            # instruction on same line as label
             if rest != "":
                 instructions.append(rest)
                 pc = pc + 1
 
         else:
-
+            # normalize whitespace
             temp = i.strip()
 
             temp = " ".join(temp.split())
@@ -48,12 +53,12 @@ def read_file():
 
     return instructions, labels
 
+# Encodes assembly instruction into binary machine code
 def encode(instruction, pc, labels):
-
- 
 
     temp = instruction
 
+    # simplify parsing by removing punctuation
     if "," in temp:
         temp = temp.replace(",", " ")
 
@@ -67,8 +72,8 @@ def encode(instruction, pc, labels):
     validate_instruction(parts, R_TYPE, I_TYPE, S_TYPE, B_TYPE, U_TYPE, J_TYPE)
     op = parts[0]
 
-   
-
+    
+    
     if op in R_TYPE:
         validate_register(parts[1],REGISTERS)
         validate_register_format(parts[1])
