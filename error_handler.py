@@ -19,14 +19,10 @@ def validate_register_format(reg):
     return
 
 def validate_register_range(reg):
-    try:
-        if not reg.startswith("x"):
-            raise ValueError
+    if reg.startswith("x"):
         num = int(reg[1:])
         if num < 0 or num > 31:
             raise ValueError("Register out of range: " + reg)
-    except:
-        raise ValueError("Invalid register: " + reg)
 
 def validate_label_name(label):
     if label.isidentifier()==False:
