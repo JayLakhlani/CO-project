@@ -4,13 +4,12 @@ from instructions import *
 from helper_functions import decimal_to_binary, check_imm
 from error_handler import *
 
-def read_file(filename):
+def read_file():
 
     instructions = []
     labels = {}
 
-    with open(filename) as f:
-        lines = f.readlines()
+    lines = sys.stdin.readlines()
 
     pc = 0 
 
@@ -235,12 +234,7 @@ def main():
         print("Please provide an input assembly (.asm) file")
         sys.exit(1)
 
-    filename = sys.argv[1]
-
-    filename = str(filename)
-
-    instructions, labels = read_file(filename)
-
+    instructions, labels = read_file()
     if len(instructions) == 0:
         print("The file is empty!")
         sys.exit(1)
