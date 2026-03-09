@@ -67,13 +67,11 @@ def encode(instruction, pc, labels):
     if ")" in temp:
         temp = temp.replace(")", " ")
 
-    # split instruction into parts
     parts = temp.split()
 
-    # check if instruction format is valid
     validate_instruction(parts, R_TYPE, I_TYPE, S_TYPE, B_TYPE, U_TYPE, J_TYPE)
 
-    op = parts[0]   # opcode (add, lw, beq etc.)
+    op = parts[0]  
 
     
     # ---------- R TYPE INSTRUCTIONS ----------
