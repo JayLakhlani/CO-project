@@ -4,6 +4,7 @@ OPERAND_COUNT={
 "sw":3,"beq":3,"bne":3,"blt":3,"bge":3,"bltu":3,"bgeu":3,"lui":2,"auipc":2,"jal":2
 }
 
+
 def validate_register(reg, REGISTERS):
     if reg not in REGISTERS:
         raise ValueError("Invalid register: " + reg)
