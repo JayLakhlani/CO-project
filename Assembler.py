@@ -177,15 +177,16 @@ def encode(instruction, pc, labels):
         rs2 = REGISTERS[parts[2]]
         target = parts[3]
 
+        # numeric offset
         if target.lstrip('-').isdigit():
             validate_immediate(target)
             offset = int(target)
 
-        else:
+        else:  # label branch target
             validate_label_defined(target, labels)
 
-
             target_pc = labels[target]
+            # PC-relative branch offset
             offset = (target_pc - (pc + 1)) * 4
 
         offset = check_imm(offset, 13)
@@ -193,11 +194,13 @@ def encode(instruction, pc, labels):
         opcode, funct3 = B_TYPE[op]
 
         imm = decimal_to_binary(offset, 13)
-
+        
+        # branch bit rearrangement
         result = imm[0] + imm[2:8] + rs2 + rs1 + funct3 + imm[8:12] + imm[1] + opcode
 
         return result
     
+    # ---------- J-TYPE ----------
     if op in J_TYPE:
         validate_register_format(parts[1])
         validate_register_range(parts[1])
@@ -209,7 +212,7 @@ def encode(instruction, pc, labels):
         
         validate_label_defined(label, labels)
 
-        
+        # PC-relative jump offset
         offset = (labels[label] - pc - 1) * 4
         offset = check_imm(offset, 21)
 
@@ -220,7 +223,8 @@ def encode(instruction, pc, labels):
         result = imm[0] + imm[10:20] + imm[9] + imm[1:9] + rd + opcode
 
         return result
-
+    
+   # ---------- U-TYPE ----------
     if op in U_TYPE:
         validate_register_format(parts[1])
         validate_register_range(parts[1])
@@ -242,6 +246,7 @@ def encode(instruction, pc, labels):
     
     raise ValueError("Instruction given is invalid")
 
+# Program entry point
 def main():
 
     instructions, labels = read_file()
@@ -249,14 +254,16 @@ def main():
     if len(instructions) == 0:
         print("The file is empty!")
         sys.exit(1)
-
+    
+    # check for mandatory virtual halt instruction
     last_inst = instructions[-1]
 
     halt = last_inst.replace(" ","")
     if halt!="beqzero,zero,0":
         print("Missing Virtual Halt instruction")
         sys.exit(1)
-
+    
+    # encode each instruction
     for pc, inst in enumerate(instructions):
 
         try:
@@ -264,6 +271,8 @@ def main():
             print(binary)
 
         except Exception as e:
+
+            # show error with line number
             print("Error at line", pc + 1, ":", e)
             sys.exit(1)
 
