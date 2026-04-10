@@ -216,193 +216,184 @@ def decode(word):
 # ──────────────────────────────────────────────────────────────────────────────
 # CPU / Simulator Core
 # ──────────────────────────────────────────────────────────────────────────────
-
 class Simulator:
-
     def __init__(self):
-        self.reg = [0] * 32   # x0 – x31
-        self.pc  = 0
-        self.mem = Memory()
-        self.reg[2] = 0x0000017C   # x2 (sp) initialised to top of stack region
-
-    # ── Register helpers ───────────────────────────────────────────────────────
+        self.reg  = [0] * 32      # x0–x31
+        self.pc   = 0
+        self.mem  = Memory()
+        self.reg[2] = 0x0000017C # x2 (sp) initialised to 0x0000017C
 
     def _write_reg(self, rd, value):
-        """Write `value` to register `rd`, keeping x0 hard-wired to zero."""
-        if rd != 0:
-            self.reg[rd] = value & 0xFFFFFFFF
+        if rd == 0:
+            return
+        self.reg[rd] = value & 0xFFFFFFFF #checks if the rd is 0, and if it's not then it ensurse that there is  no overflow issues
 
     def _reg_signed(self, r):
-        """Read register `r` as a signed 32-bit integer."""
         val = self.reg[r]
-        return val - (1 << 32) if val >= (1 << 31) else val
+        if val >= (1 << 31):
+            return val - (1 << 32)
+        return val #it reads the number from the register, but if it’s supposed to be negative, show it as negative
 
     def _reg_unsigned(self, r):
-        """Read register `r` as an unsigned 32-bit integer."""
-        return self.reg[r]
-
-    # ── Trace formatting ───────────────────────────────────────────────────────
+        return self.reg[r]        # already stored unsigned
 
     def _format_trace_line(self):
-        """One trace line: PC then x0..x31 as 32-bit binary, space-separated."""
-        parts  = [int_to_bin32(self.pc)]
+        #One trace line: PC then x0..x31 separated by spaces, with trailing space
+        parts = [int_to_bin32(self.pc)]
         parts += [int_to_bin32(self.reg[i]) for i in range(32)]
         return ' '.join(parts) + ' '
 
-    # ── Virtual halt detection ─────────────────────────────────────────────────
-
     def _is_virtual_halt(self, word):
+        """beq zero, zero, 0  →  opcode=1100011, funct3=000, rs1=0, rs2=0, imm=0
+        this checks for the halt word, if found then it stops everything
         """
-        Detect the virtual halt sentinel:
-            beq x0, x0, 0
-        Encoding: opcode=1100011, funct3=000, rs1=0, rs2=0, imm=0.
-        """
-        opcode = bits(word,  6,  0)
+        opcode = bits(word, 6, 0)
         funct3 = bits(word, 14, 12)
         rs1    = bits(word, 19, 15)
         rs2    = bits(word, 24, 20)
-
-        raw_imm = (
-            (bits(word, 31, 31) << 12)
-            | (bits(word,  7,  7) << 11)
-            | (bits(word, 30, 25) <<  5)
-            | (bits(word, 11,  8) <<  1)
-        )
-        imm = to_signed(raw_imm, 13)
-
-        return (
-            opcode == 0b1100011
-            and funct3 == 0b000
-            and rs1 == 0
-            and rs2 == 0
-            and imm == 0
-        )
-
-    # ── Main execution loop ────────────────────────────────────────────────────
+        # Reconstruct imm for beq
+        imm12   = bits(word, 31, 31)
+        imm10_5 = bits(word, 30, 25)
+        imm4_1  = bits(word, 11, 8)
+        imm11   = bits(word, 7, 7)
+        raw = (imm12 << 12) | (imm11 << 11) | (imm10_5 << 5) | (imm4_1 << 1)
+        imm = to_signed(raw, 13)
+        return (opcode == 0b1100011 and funct3 == 0b000
+                and rs1 == 0 and rs2 == 0 and imm == 0)
 
     def run(self, program_words, output_lines):
-        """Simulate `program_words` and append trace/dump lines to `output_lines`."""
+        #This function runs the entire program instruction by instruction
         self.mem.load_program(program_words)
-        max_addr = (len(program_words) - 1) * 4
+        max_addr = (len(program_words) - 1) * 4 #It calculates the last valid memory address of our program, if there are 3 inst then it will do (3-1)*4 to give the number of bytes and continue
 
-        while True:
-            # ── Bounds check ──────────────────────────────────────────────────
-            if self.pc < 0 or self.pc > max_addr:
-                print(f"Error: PC out of program range: 0x{self.pc:08X}",
-                      file=sys.stderr)
+        while True: #this keeps on running until it finds the word HALT
+            if self.pc < 0 or self.pc > max_addr: #checking if PC is valid, if not stop
+                print(f"Error: PC out of program range: 0x{self.pc:08X}", file=sys.stderr)
                 break
 
             word = program_words[self.pc >> 2]
 
-            # ── Virtual halt ──────────────────────────────────────────────────
+            # ── Check for virtual halt BEFORE executing ──
             if self._is_virtual_halt(word):
+                # Print trace for the halt instruction itself
                 output_lines.append(self._format_trace_line())
+                # Then dump memory
                 output_lines.extend(self.mem.data_dump())
                 break
 
-            # ── Decode ────────────────────────────────────────────────────────
-            instr = decode(word)
+            instr = decode(word) #it converts binary to instruction meaning
             if instr is None:
-                # Unknown instruction treated as NOP; advance PC silently.
+                # if there is an unknown instruction then treat as NOP, advance PC
                 self.pc += 4
                 output_lines.append(self._format_trace_line())
                 continue
 
-            next_pc = self.pc + 4
-            t       = instr['type']
+            next_pc = self.pc + 4   
+            t = instr['type']
 
-            # ── Execute ───────────────────────────────────────────────────────
-
+            #Executes different instruction types (R, I, load, store, branch, jump) and updates registers, memory, and PC accordingly
+            # ── R-type ──
             if t == 'R':
-                rd,  rs1, rs2 = instr['rd'], instr['rs1'], instr['rs2']
-                f3,  f7       = instr['funct3'], instr['funct7']
+                rd, rs1, rs2 = instr['rd'], instr['rs1'], instr['rs2']
+                f3, f7 = instr['funct3'], instr['funct7']
                 v1s = self._reg_signed(rs1)
                 v2s = self._reg_signed(rs2)
                 v1u = self._reg_unsigned(rs1)
                 v2u = self._reg_unsigned(rs2)
 
-                if   f3 == 0b000 and f7 == 0b0000000:          # add
+                if f3 == 0b000 and f7 == 0b0000000:   # add
                     self._write_reg(rd, v1s + v2s)
-                elif f3 == 0b000 and f7 == 0b0100000:          # sub
+                elif f3 == 0b000 and f7 == 0b0100000: # sub
                     self._write_reg(rd, v1s - v2s)
-                elif f3 == 0b001:                               # sll
-                    self._write_reg(rd, v1u << (v2u & 0x1F))
-                elif f3 == 0b010:                               # slt
+                elif f3 == 0b001:                      # sll
+                    shamt = v2u & 0x1F                 #Shift Amount, it takes only last 5 bits
+                    self._write_reg(rd, v1u << shamt)
+                elif f3 == 0b010:                      # slt
                     self._write_reg(rd, 1 if v1s < v2s else 0)
-                elif f3 == 0b011:                               # sltu
+                elif f3 == 0b011:                      # sltu
                     self._write_reg(rd, 1 if v1u < v2u else 0)
-                elif f3 == 0b100:                               # xor
+                elif f3 == 0b100:                      # xor
                     self._write_reg(rd, v1u ^ v2u)
-                elif f3 == 0b101 and f7 == 0b0000000:          # srl
-                    self._write_reg(rd, v1u >> (v2u & 0x1F))
-                elif f3 == 0b110:                               # or
+                elif f3 == 0b101 and f7 == 0b0000000: # srl
+                    shamt = v2u & 0x1F
+                    self._write_reg(rd, v1u >> shamt)
+                elif f3 == 0b110:                      # or
                     self._write_reg(rd, v1u | v2u)
-                elif f3 == 0b111:                               # and
+                elif f3 == 0b111:                      # and
                     self._write_reg(rd, v1u & v2u)
 
+            #I-type
             elif t == 'I' and not instr.get('load'):
-                rd,  rs1, imm = instr['rd'], instr['rs1'], instr['imm']
-                f3  = instr['funct3']
+                rd, rs1, imm = instr['rd'], instr['rs1'], instr['imm']
+                f3 = instr['funct3']
                 v1s = self._reg_signed(rs1)
                 v1u = self._reg_unsigned(rs1)
 
-                if   f3 == 0b000:                               # addi
+                if f3 == 0b000:   # addi
                     self._write_reg(rd, v1s + imm)
-                elif f3 == 0b011:                               # sltiu
+                elif f3 == 0b011: # sltiu
                     self._write_reg(rd, 1 if v1u < to_unsigned(imm, 32) else 0)
 
-            elif t == 'I' and instr.get('load'):                # lw
-                rd,  rs1, imm = instr['rd'], instr['rs1'], instr['imm']
+            #I-type (load: lw)
+            elif t == 'I' and instr.get('load'):
+                rd, rs1, imm = instr['rd'], instr['rs1'], instr['imm']
                 addr = to_unsigned(self._reg_signed(rs1) + imm, 32)
-                self._write_reg(rd, to_signed(self.mem.load_word(addr), 32))
+                val  = self.mem.load_word(addr)
+                self._write_reg(rd, to_signed(val, 32))
 
+            #JALR
             elif t == 'JALR':
-                rd,  rs1, imm = instr['rd'], instr['rs1'], instr['imm']
-                target = (self._reg_signed(rs1) + imm) & ~1    # clear LSB
-                self._write_reg(rd, self.pc + 4)
+                rd, rs1, imm = instr['rd'], instr['rs1'], instr['imm']
+                ret = self.pc + 4
+                target = (self._reg_signed(rs1) + imm) & ~1   # clear LSB
+                self._write_reg(rd, ret)
                 next_pc = to_unsigned(target, 32)
 
-            elif t == 'S':                                       # sw
+            #S-type (sw)
+            elif t == 'S':
                 rs1, rs2, imm = instr['rs1'], instr['rs2'], instr['imm']
                 addr = to_unsigned(self._reg_signed(rs1) + imm, 32)
                 self.mem.store_word(addr, self.reg[rs2])
 
+            #B-type
             elif t == 'B':
                 rs1, rs2, imm = instr['rs1'], instr['rs2'], instr['imm']
-                f3  = instr['funct3']
+                f3 = instr['funct3']
                 v1s = self._reg_signed(rs1)
                 v2s = self._reg_signed(rs2)
                 v1u = self._reg_unsigned(rs1)
                 v2u = self._reg_unsigned(rs2)
                 taken = False
 
-                if   f3 == 0b000: taken = (v1s == v2s)         # beq
-                elif f3 == 0b001: taken = (v1s != v2s)         # bne
-                elif f3 == 0b100: taken = (v1s <  v2s)         # blt
-                elif f3 == 0b101: taken = (v1s >= v2s)         # bge
-                elif f3 == 0b110: taken = (v1u <  v2u)         # bltu
-                elif f3 == 0b111: taken = (v1u >= v2u)         # bgeu
+                if   f3 == 0b000: taken = (v1s == v2s)   # beq
+                elif f3 == 0b001: taken = (v1s != v2s)   # bne
+                elif f3 == 0b100: taken = (v1s <  v2s)   # blt
+                elif f3 == 0b101: taken = (v1s >= v2s)   # bge
+                elif f3 == 0b110: taken = (v1u <  v2u)   # bltu
+                elif f3 == 0b111: taken = (v1u >= v2u)   # bgeu
 
                 if taken:
                     next_pc = to_unsigned(self.pc + imm, 32)
 
+            # U-type
             elif t == 'U':
-                rd,  imm = instr['rd'], instr['imm']
+                rd, imm = instr['rd'], instr['imm']
                 if instr['op'] == 'lui':
                     self._write_reg(rd, imm)
-                else:                                            # auipc
+                else:  # auipc
                     self._write_reg(rd, self.pc + imm)
 
+            # JAL
             elif t == 'JAL':
-                rd,  imm = instr['rd'], instr['imm']
-                self._write_reg(rd, self.pc + 4)
-                next_pc = to_unsigned(self.pc + imm, 32) & ~1  # LSB should already be 0
+                rd, imm = instr['rd'], instr['imm']
+                ret = self.pc + 4
+                self._write_reg(rd, ret)
+                next_pc = to_unsigned(self.pc + imm, 32)
+                next_pc = next_pc & ~1   # clear LSB; it should already be 0
 
-            # ── Advance PC and record trace ───────────────────────────────────
+            # Advance PC and record trace
             self.pc = next_pc
             output_lines.append(self._format_trace_line())
-
-
 # ──────────────────────────────────────────────────────────────────────────────
 # Entry Point
 # ──────────────────────────────────────────────────────────────────────────────
